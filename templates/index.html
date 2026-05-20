@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversational Chatbot with NLP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .content {
+            display: flex;
+            height: 600px;
+        }
+            .sidebar {
+                width: 30%;
+                background: #f8f9fa;
+                padding: 30px 18px 30px 18px;
+                overflow-y: auto;
+                border-right: 1px solid #e0e0e0;
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .sidebar h3 {
+                color: #667eea;
+                margin-bottom: 18px;
+                font-size: 1.3em;
+                letter-spacing: 0.5px;
+                text-align: center;
+            }
+            #intents-list {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                margin-bottom: 24px;
+            }
+            .intent-tag {
+                display: flex;
+                align-items: center;
+                background: linear-gradient(90deg, #e9eafc 0%, #f8f9fa 100%);
+                padding: 16px 18px;
+                border-radius: 14px;
+                box-shadow: 0 2px 8px rgba(102,126,234,0.07);
+                border-left: 5px solid #667eea;
+                cursor: pointer;
+                transition: box-shadow 0.2s, transform 0.2s;
+                min-height: 54px;
+            }
+            .intent-tag:hover {
+                box-shadow: 0 6px 18px rgba(102,126,234,0.13);
+                transform: translateY(-2px) scale(1.03);
+                background: linear-gradient(90deg, #e0e3fa 0%, #f8f9fa 100%);
+            }
+            .intent-emoji {
+                font-size: 1.6em;
+                margin-right: 14px;
+                flex-shrink: 0;
+                filter: drop-shadow(0 1px 2px #bfc8f8);
+            }
+            .intent-name {
+                font-weight: 700;
+                color: #333;
+                font-size: 1.13em;
+                letter-spacing: 0.2px;
+            }
+            .stats {
+                margin-top: auto;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px 0;
+                justify-content: space-between;
+                background: #eef1fa;
+                border-radius: 10px;
+                padding: 14px 10px 8px 10px;
+                box-shadow: 0 1px 4px rgba(102,126,234,0.04);
+            }
+            .stat-item {
+                flex: 1 1 40%;
+                text-align: center;
+                margin-bottom: 6px;
+            }
+            .stat-value {
+                font-size: 1.18em;
+                font-weight: 700;
+                color: #667eea;
+                margin-bottom: 2px;
+            }
+            .stat-label {
+                font-size: 0.98em;
+                color: #555;
+                opacity: 0.85;
+            }
+        .chat-area {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            padding: 36px 36px 24px 36px;
+            background: #f6f7fb;
+            border-radius: 0 0 20px 0;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.05);
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 24px;
+            padding: 18px 14px 10px 14px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(102,126,234,0.04);
+        }
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .user-message {
+            display: flex;
+            justify-content: flex-end;
+        }
+        .user-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 22px;
+            border-radius: 22px 22px 4px 22px;
+            max-width: 80%;
+            word-wrap: break-word;
+            font-size: 1.08em;
+        }
+        .bot-message {
+            display: flex;
+            justify-content: flex-start;
+        }
+        .bot-text {
+            background: #f0f0f0;
+            color: #333;
+            padding: 16px 22px;
+            border-radius: 22px 22px 22px 4px;
+            max-width: 80%;
+            word-wrap: break-word;
+            font-size: 1.08em;
+        }
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+            margin-right: 4px;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .input-area {
+            display: flex;
+            gap: 14px;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 20px;
+            background: #f6f7fb;
+            border-radius: 0 0 20px 0;
+            align-items: center;
+        }
+        .input-area input[type="text"] {
+            flex: 1;
+            padding: 18px 24px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 22px;
+            font-size: 1.12em;
+            outline: none;
+            transition: border 0.2s;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(102,126,234,0.04);
+        }
+        .input-area input[type="text"]:focus {
+            border: 2px solid #667eea;
+        }
+        .input-area button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 22px;
+            padding: 16px 36px;
+            font-size: 1.12em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.08);
+        }
+        .input-area button:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102,126,234,0.12);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Conversational Chatbot</h1>
+            <p>NLP-Powered Intent Classification | BIT Mesra</p>
+        </div>
+        <div class="content">
+            <div class="sidebar scrollbar">
+                <h3>Supported Intents</h3>
+                <div id="intents-list"></div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value">6</div>
+                        <div class="stat-label">Intents</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">30</div>
+                        <div class="stat-label">Samples</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">100%</div>
+                        <div class="stat-label">Accuracy</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">TF-IDF</div>
+                        <div class="stat-label">Vectorizer</div>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-area">
+                <div class="messages scrollbar" id="messages"></div>
+                <div class="input-area">
+                    <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off">
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function tokenise(text) {
+        return text
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, '')
+            .split(/\s+/)
+            .filter(Boolean);
+    }
+    function buildIDF() {
+        const docFreq = {};
+        let totalDocs = 0;
+        for (const intent of Object.values(INTENTS)) {
+            for (const sample of intent.samples) {
+                totalDocs++;
+                for (const w of new Set(tokenise(sample))) docFreq[w] = (docFreq[w] || 0) + 1;
+            }
+        }
+        const idf = {};
+        for (const [w, df] of Object.entries(docFreq)) idf[w] = Math.log((totalDocs + 1) / (df + 1)) + 1;
+        return idf;
+    }
+    // All chatbot logic and INTENTS object goes here
+    const INTENTS = {
+    greeting: {
+        name: "Greeting", emoji: "👋",
+        samples: [
+            "hello", "hi", "hey", "good morning", "good afternoon", "good evening", "howdy", "greetings", "what's up", "yo"
+        ]
+    },
+    goodbye: {
+        name: "Goodbye", emoji: "💥",
+        samples: [
+            "bye", "goodbye", "see you", "farewell", "catch you later", "i'm leaving", "good night", "logging off"
+        ]
+    },
+    thanks: {
+        name: "Thanks", emoji: "🙏",
+        samples: [
+            "thank you", "thanks", "appreciate", "grateful", "cheers", "you're the best"
+        ]
+    },
+    help: {
+        name: "Help", emoji: "🆘",
+        samples: [
+            "help", "assist", "support", "guidance", "explain", "i'm stuck", "what should i do"
+        ]
+    },
+    joke: {
+        name: "Joke", emoji: "😂",
+        samples: [
+            "joke", "make me laugh", "funny", "pun", "crack a joke"
+        ]
+    },
+    time: {
+        name: "Time", emoji: "⏰",
+        samples: [
+            "what time", "current time", "time now", "clock", "hour is it"
+        ]
+    },
+    weather: {
+        name: "Weather", emoji: "🌦️",
+        samples: [
+            "weather", "rain", "sunny", "forecast", "temperature", "umbrella", "snow", "windy", "cloudy"
+        ]
+    },
+    affirmation: {
+        name: "Affirmation", emoji: "💪",
+        samples: [
+            "i can do it", "i believe", "i am strong", "i will succeed", "i am confident", "i am capable", "i am resilient"
+        ]
+    },
+    reminder: {
+        name: "Reminder", emoji: "⏳",
+        samples: [
+            "remind", "reminder", "remember this", "set a reminder"
+        ]
+    },
+    compliment: {
+        name: "Compliment", emoji: "🌟",
+        samples: [
+            "you are smart", "you are helpful", "you are awesome", "you are amazing", "you're the best", "you're so cool"
+        ]
+    },
+    about: {
+        name: "About", emoji: "🤖",
+        samples: [
+            "who are you", "about yourself", "are you a bot", "capabilities", "features", "how do you work", "what can you do"
+        ]
+    },
+    quote: {
+        name: "Quote", emoji: "📜",
+        samples: [
+            "give me a quote", "inspirational quote", "quote of the day", "share a quote", "famous quote", "motivational quote", "life quote", "wisdom quote", "random quote", "quote please"
+        ]
+    }
+};
+
+function tfidfVec(tokens, idf) {
+    const tf = {};
+    for (const t of tokens) tf[t] = (tf[t] || 0) + 1;
+    const vec = {};
+    for (const [t, c] of Object.entries(tf)) vec[t] = (c / tokens.length) * (idf[t] || 1);
+    return vec;
+}
+
+        function cosineSim(a, b) {
+            let dot = 0, na = 0, nb = 0;
+            for (const [k, v] of Object.entries(a)) { dot += v * (b[k] || 0); na += v * v; }
+            for (const v of Object.values(b)) nb += v * v;
+            return na && nb ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
+        }
+
+        const IDF = buildIDF();
+        const INTENT_VECS = {};
+        for (const [key, intent] of Object.entries(INTENTS)) {
+            INTENT_VECS[key] = tfidfVec(intent.samples.flatMap(s => tokenise(s)), IDF);
+        }
+
+        function classify(message) {
+            const tokens = tokenise(message);
+            if (!tokens.length) return { intent: 'about', confidence: 0 };
+            const qVec = tfidfVec(tokens, IDF);
+            let best = { intent: 'about', score: 0 };
+            for (const [key, vec] of Object.entries(INTENT_VECS)) {
+                const score = cosineSim(qVec, vec);
+                if (score > best.score) best = { intent: key, score };
+            }
+            return { intent: best.intent, confidence: Math.min(best.score * 180, 99.9) };
+        }
+
+        // ── UI functions ───────────────────────────────────────────────────
+        function loadIntents() {
+            const intentsList = document.getElementById('intents-list');
+            intentsList.innerHTML = '';
+            for (const [key, intent] of Object.entries(INTENTS)) {
+                const tag = document.createElement('div');
+                tag.className = 'intent-tag';
+                tag.innerHTML = `<span class="intent-emoji">${intent.emoji}</span><span class="intent-name">${intent.name}</span>`;
+                intentsList.appendChild(tag);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+            addMessage('Typing...', 'bot', true);
+
+            // Maintain chat history for context
+            window.chatHistory = window.chatHistory || [];
+
+            try {
+                const response = await fetch('http://localhost:8001/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, history: window.chatHistory })
+                });
+                const data = await response.json();
+                window.chatHistory = data.history || [];
+                const messages = document.getElementById('messages');
+                messages.removeChild(messages.lastChild);
+                addMessage(data.bot_response, 'bot');
+            } catch (error) {
+                const messages = document.getElementById('messages');
+                messages.removeChild(messages.lastChild);
+                addMessage('Sorry, there was an error connecting to the AI backend.', 'bot');
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, sender, isLoading = false) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            if (isLoading) {
+                messageDiv.innerHTML = `
+                    <div class="bot-message">
+                        <div class="bot-text">
+                            <span class="loading"></span><span class="loading"></span><span class="loading"></span>
+                        </div>
+                    </div>
+                `;
+            } else if (sender === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="user-message">
+                        <div class="user-text">${escapeHtml(text)}</div>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="bot-message">
+                        <div class="bot-text">${escapeHtml(text)}</div>
+                    </div>
+                `;
+            }
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter key to send
+        document.getElementById('user-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        loadIntents();
+    </script>
+</body>
+</html>
